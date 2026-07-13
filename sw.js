@@ -1,5 +1,5 @@
 /* ClimberSys service worker — bump VERSION on every deploy to ship updates */
-const VERSION = 'cs-v2';
+const VERSION = 'cs-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
