@@ -1,9 +1,15 @@
-/* ClimberSys service worker — bump VERSION on every deploy to ship updates */
-const VERSION = 'cs-v5';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+/* ClimberSys service worker.
+   Bump VERSION on every deploy. Each version caches the whole app at once,
+   so the page and its scripts always come from the same release. */
+const VERSION = 'cs-v6';
+const ASSETS = ['./', './index.html', './logic.js', './app.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(VERSION)
+      .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -14,21 +20,15 @@ self.addEventListener('activate', e => {
   );
 });
 
-/* Navigations: network-first (so pushed updates arrive), cache fallback (so offline works).
-   Everything else: cache-first. */
+/* Same-origin GETs come from this version's cache, falling back to the network.
+   A changed sw.js installs the new version; the app reloads into it when no
+   session is open. */
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  if (e.request.mode === 'navigate') {
-    e.respondWith(
-      fetch(e.request)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(VERSION).then(c => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  if (req.mode === 'navigate') {
+    e.respondWith(caches.open(VERSION).then(c => c.match('./index.html')).then(hit => hit || fetch(req)));
     return;
   }
-  e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request)));
+  e.respondWith(caches.open(VERSION).then(c => c.match(req, { ignoreSearch: true })).then(hit => hit || fetch(req)));
 });

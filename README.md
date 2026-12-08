@@ -1,11 +1,25 @@
 # ClimberSys
 
-16-week climbing strength tracker. Single 60 KB HTML file, zero external dependencies, fully offline once installed.
+16-week climbing strength tracker. Plain HTML/JS, no build step, zero external dependencies, fully offline once installed.
+
+## Files
+
+- `index.html`: page and styles
+- `logic.js`: programme, exercises (form videos, cues, swaps), suggestions, data migration. No DOM; tested with `node --test tests/logic.test.js`
+- `app.js`: the UI
+- `sw.js`: offline cache (bump `VERSION` on every deploy)
+
+## How it behaves (v6)
+
+- No set days: sessions run in an order (edit it on Plan). Finishing one moves to the next; "Do a different session" lets you pick any.
+- Every tap saves. The back button stays inside the app. Reopening mid-session goes straight back into it.
+- Each exercise has a vetted YouTube form video, short cues, swaps for the same muscles (optionally permanent) and a next-weight suggestion based on last time plus a "reps left in the tank" check.
+- Data lives in `localStorage` key `cs3`. On first run it's migrated from the previous version's `cs2_store`, which is left untouched as a fallback.
 
 ## Deploy (once, ~3 minutes)
 
 1. New GitHub repo → push these files to the root (or a `docs/` folder):
-   `index.html · sw.js · manifest.webmanifest · icon-192.png · icon-512.png · apple-touch-icon.png`
+   `index.html · logic.js · app.js · sw.js · manifest.webmanifest · icon-192.png · icon-512.png · apple-touch-icon.png`
 2. Repo → Settings → Pages → deploy from branch → save.
 3. Open `https://<you>.github.io/<repo>/` on your phone.
 
@@ -22,7 +36,7 @@ Old app → Data Management → **Export Data**. New app → Plan → **Import**
 
 ## Shipping updates
 
-Edit, push, and **bump `VERSION` in `sw.js`** (`cs-v1` → `cs-v2`). Navigations are network-first, so the update arrives on the next open with signal; offline it falls back to cache.
+Edit, push, and **bump `VERSION` in `sw.js`** (`cs-v6` → `cs-v7`). The whole app is cached per version, so the page and scripts always match. A new version installs in the background and the app reloads into it next time no session is open.
 
 ## Platform notes
 
